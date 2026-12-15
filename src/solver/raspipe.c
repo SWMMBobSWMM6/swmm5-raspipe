@@ -192,7 +192,9 @@ static const double MAXMOVINGSTEP = 15.0; // longest pipe step with water moving
 static const double QUIETFLOW = 1.0e-4;   // floor on what counts as nothing (cfs)
 static double  QuietQ;                     // lateral flow that counts as nothing
 static const double OPENDEPTH = 0.001;    // water it takes to open a dry face (ft)
-static double  MaxRes;
+static double  MaxRes;                 // largest residual of a solve a step kept
+static double  LastRes;                // residual of the latest solve
+static double  MaxResFail;             // largest residual of an unconverged solve
 static double  VolIn, VolOut, VolFlood, VolStart;     // solver's own ledger (ft3)
 
 //-----------------------------------------------------------------------------
@@ -720,7 +722,7 @@ static int plainNewton(double dt, double theta)
             X[c->unk] = Res[i];
         }
         StatInner += 1.0;
-        if (done) { MaxRes = MAX(MaxRes, rmax); return TRUE; }
+        if (done) { LastRes = rmax; return TRUE; }
         ldlNumeric(Nun, Diag);
         StatFact += 1.0;
         ldlSolve(Nun, X);
@@ -832,8 +834,12 @@ static int nestedNewton(double dt, double theta)
             x = MAX(x, fabs(Cell[i].eta - Etak[i]));
         if (x < 1.0e-9) break;
     }
-    if (!done) StatFail++;
-    MaxRes = MAX(MaxRes, rmax);
+    if (!done)
+    {
+        StatFail++;
+        MaxResFail = MAX(MaxResFail, rmax);
+    }
+    LastRes = rmax;
     return done;
 }
 
@@ -1789,7 +1795,7 @@ void raspipe_init(void)
     StatFallback = 0.0;
     StatFail = 0;
     StatUnsolved = 0;
-    MaxRes = 0.0;
+    MaxRes = LastRes = MaxResFail = 0.0;
     setStoredVolumes();
     for (j = 0; j < Nobjects[LINK]; j++)
         if (isTrue(j)) Link[j].oldVolume = Link[j].newVolume;
@@ -2108,6 +2114,10 @@ static int advance(double dt, int *isConverged)
     }
 
     if (!solved) StatUnsolved++;
+
+    // --- the residual that counts is that of the solve whose levels the step
+    //     keeps; a solve that a later trial or retry replaced left nothing behind
+    MaxRes = MAX(MaxRes, LastRes);
 
     // --- ledger of what the solve moved across the system boundary
     for (i = 0; i < Nc; i++) if (Cell[i].unk >= 0) VolIn += dt * Cell[i].src;
@@ -2432,6 +2442,8 @@ void raspipe_close(void)
             StatDtMin, StatTime / MAX(StatSub, 1.0), StatDtMax);
         fprintf(Frpt.file, "\n  Largest Courant reached . %.3f", StatCr);
         fprintf(Frpt.file, "\n  Unconverged nested solves %d", StatFail);
+        if (StatFail > 0)
+            fprintf(Frpt.file, "\n  Worst unconverged solve . %.3e ft3", MaxResFail);
         fprintf(Frpt.file, "\n  Steps left unsolved ..... %d\n", StatUnsolved);
     }
     for (i = 0; i < Ntabs; i++) tabFree(&Tabs[i]);
