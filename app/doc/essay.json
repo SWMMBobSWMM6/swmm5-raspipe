@@ -9,7 +9,7 @@
    "Claude wrote the solver from HEC's public manuals and the papers they cite, at Bob Dickinson's direction. Hydrology, controls and the .out file are EPA's code, and without the keyword the engine is EPA 5.2.4, byte for byte. The same C compiles to WebAssembly, so this page runs EPA, RASPIPE and two SWMM6 solvers on your .inp file in the browser.",
    "It reproduces Manning in full pipes, a pump curve to {{pump.rp}} cfs against a pencil answer of {{pump.exact}}, Stoker's dam break with a bore speed error of {{st.v126}}% at θ = 0.6, and a U-tube period of {{ut.rp}} s against {{ut.T}}. Then came HEC-RAS 7.0.2 itself, on HEC's own EXTRAN examples. On EXTRAN 1, with the flooded rim matched, RASPIPE's mean head difference is {{ras.h_rp}} ft, against {{ras.h_epa}} ft for EPA's dynamic wave.",
    "What remained was timing. RASPIPE's upper manholes filled up to {{ras.early}} minutes early, and RAS's own cell tables showed why: while its pipes run full, RAS holds {{ras.r6}} ft² of extra storage per cell per foot of head, which HEC's pages don't mention. A new option, RASPIPE_PRESSURE_AREA, supplies it. It is off by default, and with it on the mean head difference falls to {{ras.h_pa}} ft.",
-   "Every HEC-RAS plan still misses the pass band set beforehand. Node 81009 and EXTRAN 5 are not explained, there is no field data, and no person has reviewed the code. To try it, put FLOW_ROUTING RASPIPE in [OPTIONS], halve the cell length once to see whether your answer moves, and read the RASPIPE block near the end of the report."
+   "Every HEC-RAS plan still misses the pass band set beforehand. Node 81009 and EXTRAN 5 are not explained, there is no field data, and no person has reviewed the code beyond the two 1.4.1 fixes. To try it, put FLOW_ROUTING RASPIPE in [OPTIONS], halve the cell length once to see whether your answer moves, and read the RASPIPE block near the end of the report."
   ],
   "one_page_image": {
    "fig": "ras",
@@ -34,10 +34,11 @@
    "A clock for the pipes": "HEC's adaptive time step, start-up stage and warm up gave the pipes their own clock and starved the defect that had survived version 1.0.",
    "The final count": "Diffusion wave did not change in version 1.2, so the corpus numbers carry over, and the sweep reports what happened to every model, not only the ones that finished.",
    "Asking HEC-RAS itself": "On HEC's own EXTRAN decks RASPIPE comes closer to HEC-RAS 7.0.2 than EPA's dynamic wave does, and the gap that was left showed that RAS stores water above the crown of a full pipe.",
-   "What this does not show": "No field data, four HEC-RAS plans on one machine, and no person has reviewed the code.",
+   "What changed in 1.4.1": "A Lean proof of this engine's own code found two defects, now fixed in engine 1.3.1, and a booking term in SWMM's continuity report that stays in the register.",
+   "What this does not show": "No field data, four HEC-RAS plans on one machine, and no person has reviewed the code beyond the two 1.4.1 fixes.",
    "How to use it": "One keyword turns it on; then set the cell length, read the RASPIPE block in the report, and add full-pipe storage only to agree with HEC-RAS.",
    "Related apps": "Bob's other apps on the same engines and the same comparisons.",
-   "Use of AI": "Claude wrote the engine, the tests, the page and this essay at Bob's direction, and no person has reviewed the code.",
+   "Use of AI": "Claude wrote the engine, the tests, the page and this essay at Bob's direction, and no person has reviewed the code beyond the two 1.4.1 fixes Bob merged.",
    "Sources": "HEC's manuals, the papers they cite, and the engines and data this page runs.",
    "Answers to the opening questions": "Each opening question, answered from the body with its number.",
    "How complex is this app": "Measured with the SWMM App Complexity Meter, the source behind this page scores {{cx.index}} where the HydroCouple organization scores 100."

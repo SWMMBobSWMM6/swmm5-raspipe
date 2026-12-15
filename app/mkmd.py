@@ -5,7 +5,7 @@ import json, re
 def strip(h):
     return re.sub(r'<[^>]+>', '', h.replace('<code>', '`').replace('</code>', '`').replace('<b>', '**').replace('</b>', '**'))
 
-def make(data, val, CX, S1, S2, date, version='1.4.0'):
+def make(data, val, CX, S1, S2, date, version='1.4.1'):
     R = data['ras']; P13 = json.load(open('/root/rp/wasm/parity13.json'))
     B13 = val['b13']
     V = data['verify']
@@ -17,10 +17,10 @@ def make(data, val, CX, S1, S2, date, version='1.4.0'):
     a(f'version: {version}')
     a(f'date: {date}')
     a('author: Robert Dickinson')
-    a('links: {artifact: "https://claude.ai/artifact/3zBb9jAAvucjovoDtCFcCo", netlify: none, repo: "github.com/SWMMBobSWMM6/swmm5-raspipe (not yet updated to 1.4)"}')
+    a('links: {artifact: "https://claude.ai/artifact/3zBb9jAAvucjovoDtCFcCo", netlify: none, repo: "github.com/SWMMBobSWMM6/swmm5-raspipe"}')
     a('engines:')
     a('  - {name: EPA SWMM, version: 5.2.4, source: commit 7952ca8, license: public domain}')
-    a(f'  - {{name: RASPIPE, version: 1.3, file: src/solver/raspipe.c, build: {B13}, license: public domain additions}}')
+    a(f'  - {{name: RASPIPE, version: 1.3.1, file: src/solver/raspipe.c, build: {B13}, license: public domain additions}}')
     a('  - {name: OpenSWMM, version: 6.0.0-alpha.4, branch: swmm6_rel, commit: 3c30f1e, license: Apache-2.0}')
     a('  - {name: HEC-RAS, version: 7.0.2, use: reference runs on Bob\'s Windows machine; not shipped, no HEC code used}')
     a('units: US customary (CFS, ft); SI when the model\'s FLOW_UNITS says so')
@@ -44,7 +44,7 @@ def make(data, val, CX, S1, S2, date, version='1.4.0'):
     a('4. Cell balance: V(eta_new) = V_old + dt * (sum of face flows in - out + lateral). Face flow: diffusion wave (default; friction balances the water surface slope, steady flow is Manning) or full shallow water (`RASPIPE_EQUATIONS SWE`, HEC\'s Eulerian-Lagrangian advection). Pressure term weighted by theta (`RASPIPE_THETA`, default 1.0).')
     a('5. The network is one sparse M-matrix, factored by LDL^T with minimum degree ordering. Plain Newton first; on failure, nested Newton on V1 and V2 (outer loop m, inner loop k).')
     a('6. Pipe steps run inside the SWMM routing step at a target residence time Courant number (`RASPIPE_COURANT`, 0.9, HEC\'s default): C = dt * outflow / volume.')
-    a('7. Engine 1.3 adds `RASPIPE_PRESSURE_AREA` (default 0): each full cell stores this plan area per unit head above its crown (`raspipe.c:1395` `tabSplit(t, RasPipePressArea * p->barrels)`), and each junction cell the same per barrel of the highest pipe it borrows from (`raspipe.c:1366-1367`). Parsed in `project.c:800`, converted to internal ft2 in `dynwave.c:198`. 12.566 ft2 is what HEC-RAS 7.0.2 held on EXTRAN 1.')
+    a('7. Engine 1.3 adds `RASPIPE_PRESSURE_AREA` (default 0): each full cell stores this plan area per unit head above its crown (`raspipe.c:1406` `tabSplit(t, RasPipePressArea * p->barrels)`), and each junction cell the same per barrel of the highest pipe it borrows from (`raspipe.c:1372-1373`, and above its last table point `raspipe.c:1381`, fixed in 1.3.1). Parsed in `project.c:800`, converted to internal ft2 in `dynwave.c:198`. 12.566 ft2 is what HEC-RAS 7.0.2 held on EXTRAN 1.')
     a('')
     a('Engine options. The app writes all of them but `RASPIPE_NESTED_ONLY` into the RASPIPE run, plus `ROUTING_STEP` and `VARIABLE_STEP` when those controls are set; every other line of the model is unchanged.')
     a('')
@@ -86,7 +86,7 @@ def make(data, val, CX, S1, S2, date, version='1.4.0'):
     a(f'- Complexity (SWMM App Complexity Meter, HydroCouple = 100): index {CX["index"]} on {CX["nfiles"]} hand-written source files (Size {CX["groups"]["size"]}, Structure {CX["groups"]["structure"]}, Test evidence {CX["groups"]["tests"]}, SWMM vocabulary {CX["groups"]["swmm"]}); shipped .html alone {CX["shipped"]["index"] if CX["shipped"] else "not measured"}. Baseline {CX["baseline"]}.')
     a('- Page: Playwright run of every tab in both themes, at 375 px, with no console errors; contrast measured in both themes.')
     a('')
-    a('Human review: none. No person has reviewed the code, the figures or the text.')
+    a('Human review: Bob merged the two 1.4.1 fixes; no person has reviewed the rest of the code, the figures or the text.')
     a('')
     a('## What this does not show')
     a('1. No field data anywhere. Agreement with closed forms, another solver or HEC-RAS is not a prediction of a real sewer.')
@@ -104,7 +104,7 @@ def make(data, val, CX, S1, S2, date, version='1.4.0'):
     a('')
     a('```')
     a('bash build.sh                       # native engine, build id printed')
-    a('bash wasm/build13.sh                # WebAssembly engine (zig cc)')
+    a('bash wasm/build141.sh               # WebAssembly engine (zig cc), as shipped in 1.4.1')
     a('python3 wasm/parity13.py            # null control and browser parity')
     a('python3 tests/verify.py             # V1 to V14')
     a('python3 tests/bench1.py; python3 tests/bench2.py; python3 tests/bench3.py   # Stoker, U-tube, wave')
@@ -126,6 +126,7 @@ def make(data, val, CX, S1, S2, date, version='1.4.0'):
         a(strip(p))
         a('')
     a('## Changes')
+    a('- `1.4.1 (2026-12-15)`: engine 1.3.1. RP-20 fixed (ponding manhole keeps its pressure storage above the rim), RP-21 fixed (largest volume residual from the solves a step keeps; new "Worst unconverged solve" line), RP-22 added (SWMM continuity booking term); browser engine rebuilt; Doc section "What changed in 1.4.1".')
     a(f'- `1.4.0 ({date})`: engine 1.3 with `RASPIPE_PRESSURE_AREA` (off by default, .out identical to 1.2 when off); HEC-RAS 7.0.2 check on four EXTRAN plans (Verify card, EXTRAN 1 sample with RAS\'s stored line, three cases); defects RP-17 to RP-19; Doc opens with what is unique, three summaries and four questions, closes with a measured complexity box; this file.')
     a('- `1.3.0 (2026-11)`: SWMM6 modified DW and FV on the same decks; SEMI_IMPLICIT water loss traced; short wide box deck.')
     a('- `1.2.0 (2026-11)`: HEC\'s Eulerian-Lagrangian advection for the full equations; Stoker, U-tube and wave benchmarks; Profile tab; evidence labels.')

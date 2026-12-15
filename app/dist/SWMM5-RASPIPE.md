@@ -1,13 +1,13 @@
 ---
 name: SWMM5 RASPIPE
 file: SWMM5-RASPIPE.html
-version: 1.4.0
-date: 2026-11-19
+version: 1.4.1
+date: 2026-12-15
 author: Robert Dickinson
-links: {artifact: "https://claude.ai/artifact/3zBb9jAAvucjovoDtCFcCo", netlify: none, repo: "github.com/SWMMBobSWMM6/swmm5-raspipe (not yet updated to 1.4)"}
+links: {artifact: "https://claude.ai/artifact/3zBb9jAAvucjovoDtCFcCo", netlify: none, repo: "github.com/SWMMBobSWMM6/swmm5-raspipe"}
 engines:
   - {name: EPA SWMM, version: 5.2.4, source: commit 7952ca8, license: public domain}
-  - {name: RASPIPE, version: 1.3, file: src/solver/raspipe.c, build: 239a0d3a930f, license: public domain additions}
+  - {name: RASPIPE, version: 1.3.1, file: src/solver/raspipe.c, build: f338daf59a52, license: public domain additions}
   - {name: OpenSWMM, version: 6.0.0-alpha.4, branch: swmm6_rel, commit: 3c30f1e, license: Apache-2.0}
   - {name: HEC-RAS, version: 7.0.2, use: reference runs on Bob's Windows machine; not shipped, no HEC code used}
 units: US customary (CFS, ft); SI when the model's FLOW_UNITS says so
@@ -31,7 +31,7 @@ Runs one SWMM5 .inp through EPA SWMM 5.2.4 DYNWAVE, RASPIPE (a semi-implicit fin
 4. Cell balance: V(eta_new) = V_old + dt * (sum of face flows in - out + lateral). Face flow: diffusion wave (default; friction balances the water surface slope, steady flow is Manning) or full shallow water (`RASPIPE_EQUATIONS SWE`, HEC's Eulerian-Lagrangian advection). Pressure term weighted by theta (`RASPIPE_THETA`, default 1.0).
 5. The network is one sparse M-matrix, factored by LDL^T with minimum degree ordering. Plain Newton first; on failure, nested Newton on V1 and V2 (outer loop m, inner loop k).
 6. Pipe steps run inside the SWMM routing step at a target residence time Courant number (`RASPIPE_COURANT`, 0.9, HEC's default): C = dt * outflow / volume.
-7. Engine 1.3 adds `RASPIPE_PRESSURE_AREA` (default 0): each full cell stores this plan area per unit head above its crown (`raspipe.c:1395` `tabSplit(t, RasPipePressArea * p->barrels)`), and each junction cell the same per barrel of the highest pipe it borrows from (`raspipe.c:1366-1367`). Parsed in `project.c:800`, converted to internal ft2 in `dynwave.c:198`. 12.566 ft2 is what HEC-RAS 7.0.2 held on EXTRAN 1.
+7. Engine 1.3 adds `RASPIPE_PRESSURE_AREA` (default 0): each full cell stores this plan area per unit head above its crown (`raspipe.c:1406` `tabSplit(t, RasPipePressArea * p->barrels)`), and each junction cell the same per barrel of the highest pipe it borrows from (`raspipe.c:1372-1373`, and above its last table point `raspipe.c:1381`, fixed in 1.3.1). Parsed in `project.c:800`, converted to internal ft2 in `dynwave.c:198`. 12.566 ft2 is what HEC-RAS 7.0.2 held on EXTRAN 1.
 
 Engine options. The app writes all of them but `RASPIPE_NESTED_ONLY` into the RASPIPE run, plus `ROUTING_STEP` and `VARIABLE_STEP` when those controls are set; every other line of the model is unchanged.
 
@@ -57,7 +57,9 @@ Engine options. The app writes all of them but `RASPIPE_NESTED_ONLY` into the RA
 Mechanical checks. All but the last ran on a native build with the scripts in the engine zip; the last ran in a browser.
 
 - Null control: 22 of 22 runs with the new option absent match engine 1.2 byte for byte (engine 1.3 against 1.2, option absent). With `FLOW_ROUTING` not RASPIPE the .out is EPA 5.2.4's, byte for byte, on 4 of 4 decks.
-- Browser against native, engine 1.3: 40 of 44 runs byte for byte; on the others the largest flow difference was 0.01 cfs on an 8 cfs link.
+- Browser against native, engine 1.3.1: 42 of 48 runs byte for byte; on the others the largest flow difference was 0.01 cfs on an 8 cfs link.
+- Engine 1.3 to 1.3.1 (`wasm/parity141.py`, and the 63 decks in `tests/v` and `hecras/decks`): 58 of 63 decks and 46 of 48 sample runs give the same .out byte for byte; the rest use `RASPIPE_PRESSURE_AREA`, where flooding rate moves by less than 1e-6 cfs and, in one SWE sample run, flow by at most 0.0024 cfs.
+- Lean 4 proof of the engine code (github.com/SWMMBobSWMM6/swmm5-raspipe-lean, December 2026): 174 theorems on ten functions, checked by Lean's kernel; four of the models run against the compiled C on 39,643 values with no disagreement. It found RP-20 and RP-21 and proved the booking identity behind RP-22, which matches all 39 RASPIPE decks to 1e-6 ft³.
 - Verify table: 32 tests, each labeled with its kind of evidence (analytical answer, numerical reference, initialization check, regression check, conservation check, cross-engine comparison).
 - Pump into a full 1 ft pipe: pencil 4.599 cfs, RASPIPE 4.599, EPA EXTRAN 4.599, EPA SLOT 5.141.
 - Stoker dam break, exact bore 17.01 ft/s: speed error -3.3% at theta 1, +0.2% at theta 0.6.
@@ -87,7 +89,7 @@ Mechanical checks. All but the last ran on a native build with the scripts in th
 - Complexity (SWMM App Complexity Meter, HydroCouple = 100): index 65.4 on 39 hand-written source files (Size 55.2, Structure 74, Test evidence 20.3, SWMM vocabulary 83.8); shipped .html alone 56.4. Baseline HC-2026-11-10-h.
 - Page: Playwright run of every tab in both themes, at 375 px, with no console errors; contrast measured in both themes.
 
-Human review: none. No person has reviewed the code, the figures or the text.
+Human review: Bob merged the two 1.4.1 fixes; no person has reviewed the rest of the code, the figures or the text.
 
 ## What this does not show
 1. No field data anywhere. Agreement with closed forms, another solver or HEC-RAS is not a prediction of a real sewer.
@@ -102,6 +104,7 @@ Human review: none. No person has reviewed the code, the figures or the text.
    - RP-17 (option): A full pipe cell held no water above its crown. HEC-RAS 7.0.2 holds about 12.6 ft² per cell per ft of head on EXTRAN 1, so RASPIPE's upper nodes rose to the plateau up to 7 minutes early. RASPIPE_PRESSURE_AREA added in engine 1.3, off by default.
    - RP-18 (open): 81009 sits 0.19 ft above RAS on EXTRAN 1, at Manning's normal depth. Which engine is right is not settled.
    - RP-19 (open): EXTRAN 5's mean head difference is 0.7 ft, with or without full-pipe storage. Not traced.
+   - RP-22 (open): SWMM books a routing step's flows half at its start and half at its end; RASPIPE hands it means over the step. So SWMM's continuity figure for a RASPIPE run carries a booking term, 12.5 ft³ or 0.033% on a steady 5 cfs deck, while the solver's own ledger closes. Proved, and matched on 39 decks to 1e-6 ft³. Not changed.
 5. EXTRAN 7 (pump station with rules) is not compared. Quality routing and hot starts are not validated. Water hammer is not modeled.
 6. SWMM6 is alpha software; the browser build is from October 17, 2026.
 
@@ -110,7 +113,8 @@ From the engine zip (`SWMM5-RASPIPE-engine.zip`):
 
 ```
 bash build.sh                       # native engine, build id printed
-bash wasm/build13.sh                # WebAssembly engine (zig cc)
+bash wasm/build141.sh               # WebAssembly engine (zig cc), as shipped in 1.4.1
+python3 wasm/parity141.py NATIVE_131 NATIVE_13 wasm/swmm5_rp.wasm   # browser against native
 python3 wasm/parity13.py            # null control and browser parity
 python3 tests/verify.py             # V1 to V14
 python3 tests/bench1.py; python3 tests/bench2.py; python3 tests/bench3.py   # Stoker, U-tube, wave
@@ -128,15 +132,16 @@ HEC-RAS inputs: HEC's SWMM EXTRAN example project for HEC-RAS 7, run in 7.0.2 wi
 - Robert Dickinson: EPA SWMM is public domain software, and the additions here carry no further restriction from their author.
 
 ## AI use
-SWMM5 RASPIPE was built with Claude, Anthropic's AI model, in a Claude session in November 2026, at the request of Robert (Bob) Dickinson, who pointed it to the HEC-RAS time step and start-up options used in version 1.1, supplied the outside review that drove version 1.2, asked for SWMM6 FV and the SWMM6 modified dynamic wave to be compared in version 1.3, installed HEC-RAS 7.0.2 and ran it on his own machine for version 1.4, and set the standing requirements for testing, documentation and units. Responsibility for the work is his. He has not yet reviewed this build.
+SWMM5 RASPIPE was built with Claude, Anthropic's AI model, in a Claude session in November 2026, at the request of Robert (Bob) Dickinson, who pointed it to the HEC-RAS time step and start-up options used in version 1.1, supplied the outside review that drove version 1.2, asked for SWMM6 FV and the SWMM6 modified dynamic wave to be compared in version 1.3, installed HEC-RAS 7.0.2 and ran it on his own machine for version 1.4, asked for a Lean proof of the engine's own code and merged its two fixes for version 1.4.1, and set the standing requirements for testing, documentation and units. Responsibility for the work is his. He has not yet reviewed this build as a whole.
 
-**What Claude did.** It read HEC's public manuals and the papers named below, designed the solver, wrote `raspipe.c` and the small patches to EPA's files, wrote the independent Saint-Venant reference solver and every test, ran the corpus sweeps, found and fixed the defects in the register, compiled the WebAssembly build, built this app, and wrote the essay and the Word document. For version 1.2 it replaced the advection with HEC's form, added the benchmarks, the run record, the Profile tab and the evidence labels, and corrected its own earlier statement that HEC publishes only an outline, a mistake the outside review caught. For version 1.3 it reused the OpenSWMM 6 alpha.4 engine from the Seven SWMM Engines app, built the latest SWMM6 natively, wrote the shared comparison decks and scoring, and added SWMM6 to this page. It also ran SWMM6 option by option to find why water went missing, read the SWMM6 source, and tried a change behind a switch in a private test copy. That change is not in this page's engines and is not a proposed fix. For version 1.4 it planned the check against HEC-RAS, wrote the batch files Bob ran, read RAS's HDF5 results, built SWMM decks from the geometry RAS stores, scored the engines, measured the storage RAS keeps in full pipes from RAS's own cell tables, added `RASPIPE_PRESSURE_AREA` to the engine, and rebuilt this page and its documents.
+**What Claude did.** It read HEC's public manuals and the papers named below, designed the solver, wrote `raspipe.c` and the small patches to EPA's files, wrote the independent Saint-Venant reference solver and every test, ran the corpus sweeps, found and fixed the defects in the register, compiled the WebAssembly build, built this app, and wrote the essay and the Word document. For version 1.2 it replaced the advection with HEC's form, added the benchmarks, the run record, the Profile tab and the evidence labels, and corrected its own earlier statement that HEC publishes only an outline, a mistake the outside review caught. For version 1.3 it reused the OpenSWMM 6 alpha.4 engine from the Seven SWMM Engines app, built the latest SWMM6 natively, wrote the shared comparison decks and scoring, and added SWMM6 to this page. It also ran SWMM6 option by option to find why water went missing, read the SWMM6 source, and tried a change behind a switch in a private test copy. That change is not in this page's engines and is not a proposed fix. For version 1.4 it planned the check against HEC-RAS, wrote the batch files Bob ran, read RAS's HDF5 results, built SWMM decks from the geometry RAS stores, scored the engines, measured the storage RAS keeps in full pipes from RAS's own cell tables, added `RASPIPE_PRESSURE_AREA` to the engine, and rebuilt this page and its documents. For version 1.4.1 it modelled the engine's C code in Lean 4 and proved properties of it, ran four of those models against the compiled C, found the two defects RP-20 and RP-21 that way and fixed them, measured the booking term RP-22, rebuilt the browser engine, and updated this page and its documents.
 
 **How the results were checked.** The checks are mechanical, not the AI's judgment: closed-form answers (Manning, normal depth, a pump curve, Stoker's dam break, the U-tube period), a byte comparison of the `.out` file with the feature off and of diffusion wave against version 1.1, a separately written Saint-Venant solver, the solver's own volume ledger, a sweep of 1,600 corpus models through both engines, and a Playwright run of this page.
 
-**What no person has checked.** No person has reviewed the code, the figures or this text. It has not been compared with field data. The HEC-RAS comparison covers four of HEC's EXTRAN examples, and no person has checked the deck translation line by line. The review Bob supplied covered the version 1.1 app and its documents, not the C solver. Casulli and Stelling's 2013 paper and Stelling and Duinmeijer's 2003 paper were not read directly; the methods were taken from HEC's description and the sources listed.
+**What no person has checked.** Apart from the two 1.4.1 fixes, which Bob merged, no person has reviewed the code, the figures or this text. It has not been compared with field data. The HEC-RAS comparison covers four of HEC's EXTRAN examples, and no person has checked the deck translation line by line. The review Bob supplied covered the version 1.1 app and its documents, not the C solver. Casulli and Stelling's 2013 paper and Stelling and Duinmeijer's 2003 paper were not read directly; the methods were taken from HEC's description and the sources listed.
 
 ## Changes
+- `1.4.1 (2026-12-15)`: engine 1.3.1. RP-20 fixed (ponding manhole keeps its pressure storage above the rim), RP-21 fixed (largest volume residual from the solves a step keeps; new "Worst unconverged solve" line), RP-22 added (SWMM continuity booking term); browser engine rebuilt, 42 of 48 runs byte for byte against native; Doc section "What changed in 1.4.1". Other numbers are those of 1.4.
 - `1.4.0 (2026-11-19)`: engine 1.3 with `RASPIPE_PRESSURE_AREA` (off by default, .out identical to 1.2 when off); HEC-RAS 7.0.2 check on four EXTRAN plans (Verify card, EXTRAN 1 sample with RAS's stored line, three cases); defects RP-17 to RP-19; Doc opens with what is unique, three summaries and four questions, closes with a measured complexity box; this file.
 - `1.3.0 (2026-11)`: SWMM6 modified DW and FV on the same decks; SEMI_IMPLICIT water loss traced; short wide box deck.
 - `1.2.0 (2026-11)`: HEC's Eulerian-Lagrangian advection for the full equations; Stoker, U-tube and wave benchmarks; Profile tab; evidence labels.
