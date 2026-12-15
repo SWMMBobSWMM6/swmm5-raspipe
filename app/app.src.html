@@ -361,6 +361,12 @@ td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-
     <div class="stack">
       <div class="card"><h3>What this is</h3><p>A fork of EPA SWMM 5.2.4 with one new source file, <code>raspipe.c</code>, about 2,500 lines. It replaces the explicit link and node update of dynamic wave routing with a semi-implicit finite volume solve over a mesh of pipe cells. Hydrology, controls, statistics and the <code>.out</code> format are EPA's. Quality routing is EPA's with one change: it is told the flow at each end of a conduit.</p></div>
       <div class="card"><h3>SWMM6 on this page</h3><p class="status">Version 1.3 adds SWMM6 modified DW and SWMM6 FV as their own lines on the Run and Profile tabs, and a shared table on Verify. The engine is OpenSWMM 6.0.0-alpha.4 from swmm6_rel at 3c30f1e, October 17, 2026, the same build as the Seven SWMM Engines app. OpenSWMM Engine, Copyright 2026 HydroCouple Developers, Apache License 2.0, with public domain EPA SWMM material. The USEPA does not endorse this product.</p></div>
+      <div class="card"><h3>What changed in 1.4.1</h3><ul style="margin:0;padding-left:18px;line-height:1.6">
+        <li>Engine 1.3.1 fixes two defects that a Lean proof of the engine's own code found: a ponding manhole now keeps its <code>RASPIPE_PRESSURE_AREA</code> storage above the rim (RP-20), and the report's largest volume residual counts only the solves a step keeps, with the worst unconverged solve on its own line (RP-21).</li>
+        <li>The register gains RP-22: SWMM's continuity figure for a RASPIPE run carries a booking term, not lost water.</li>
+        <li>The browser engine is rebuilt from the same source: 42 of 48 sample runs match the native build byte for byte.</li>
+        <li>The Doc has a new section on these changes. Its other numbers are those of 1.4.</li>
+      </ul></div>
       <div class="card"><h3>What changed in 1.4</h3><ul style="margin:0;padding-left:18px;line-height:1.6">
         <li>Checked against HEC-RAS 7.0.2 on four of HEC's own EXTRAN example plans. The Verify tab opens with the results, and the EXTRAN 1 sample draws RAS's stored result beside the engines.</li>
         <li>Engine 1.3 adds <code>RASPIPE_PRESSURE_AREA</code>: storage above the crown of a full pipe cell, which HEC-RAS turned out to keep. Off by default, and with it off the engine's <code>.out</code> is the same as 1.2's, byte for byte.</li>
@@ -426,7 +432,7 @@ RASPIPE_NESTED_ONLY   NO      ; for testing</pre>
 <!--@@MD@@-->
 <script>
 'use strict';
-const VERSION='1.4';
+const VERSION='1.4.1';
 const DATA=/*@@DATA@@*/null;
 const SAMPLES=/*@@SAMPLES@@*/[];
 const WASM_B64='/*@@WASM@@*/';

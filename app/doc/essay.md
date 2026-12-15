@@ -331,6 +331,18 @@ EXTRAN 2 is the real test, a different storm through the same pipes, and it move
 
 Be clear about what this settles. It shows where this engine and HEC-RAS part company, and by how much. It does not say which of them is right about a real sewer. A pipe under pressure does store a little water, in the stretch of its walls and the squeeze of the water, but nowhere near this much. So the option stays off by default. If you want this engine to agree with HEC-RAS where pipes run full, turn it on. If you want a rigid pipe, leave it off.
 
+## What changed in 1.4.1
+
+In December 2026 the C code of this engine was modelled in Lean 4, a proof assistant whose kernel checks every step, one function at a time: the volume tables, the table search, the face law, the matrix and its pivots, the ledger, the pipe-step loop and the backtrack. Four of the models were run against the compiled C on 39,643 values and agreed on every one. The work is public as swmm5-raspipe-lean. It turned up three things.
+
+The first was in the manhole tables. With `RASPIPE_PRESSURE_AREA` on, every table point above the crown carries the extra storage, but the slope handed on above the last point, the rim, left it out when the manhole could pond. On EXTRAN 1 with `ALLOW_PONDING YES` and 1,000 ft² (92.9 m²) of ponding at every junction, all 8 manholes stored 1,000 ft² per foot above the rim where 1,012.566 ft² (94.07 m²) was meant. Engine 1.3.1 carries the same slope past the last point, and the peak head at node 80408 drops 0.013 ft (4 mm). On the 63 test decks, none of which ponds, 58 give the same `.out` byte for byte and the other 5 differ only in flooding rate, by less than a millionth of a cfs. This is RP-20.
+
+The second was in the report. The largest volume residual counted solves that a later trial threw away. On a stress deck with the Courant control off it read 3,794 ft³ (107 m³), though no step was left unsolved and the ledger closed to 1.3e-6 ft³. It now counts only the solves a step keeps, 3.4e-7 ft³ on that deck, and a new line gives the worst unconverged solve. No `.out` file changed. This is RP-21.
+
+The third is not a defect in the solver. SWMM books each routing step's flows half at its start and half at its end, as if they were values at an instant, and RASPIPE hands it means over the step. The proof gives the difference exactly, and on all 39 RASPIPE decks the gap between SWMM's continuity figure and the solver's own ledger matches it to 1e-6 ft³. On a steady 5 cfs deck it is 12.5 ft³ (0.354 m³), which SWMM prints as a 0.033% continuity error while the ledger closes to 6e-5 ft³. The small continuity errors RASPIPE prints are bookkeeping, not lost water. That stays in the register as RP-22.
+
+The browser engine was rebuilt from the same source. It gives the native `.out` byte for byte on 42 of 48 sample runs; on the others the largest flow difference is 0.01 cfs on an 8 cfs link. The other numbers in this essay are those of version 1.4.
+
 ## What this does not show
 - No field data appears anywhere in this work. Agreement with Manning, with a pump curve and with another solver shows the arithmetic is right. It says nothing about whether a model predicts a real sewer.
 - HEC-RAS 7.0.2 has been run on four of HEC's own EXTRAN examples, on one Windows machine. Every plan misses the pass band set beforehand. Node 81009 and EXTRAN 5's 0.7 ft errors are not explained, and EXTRAN 7's pump is not tested. The full-pipe storage value is read from RAS's results, not from HEC's code or manuals, and it was set on EXTRAN 1.

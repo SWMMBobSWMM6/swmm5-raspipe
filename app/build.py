@@ -129,7 +129,7 @@ def inl(s):
     s=re.sub(r'`([^`]+)`',r'<code>\1</code>',s)
     s=re.sub(r'\*\*([^*]+)\*\*',r'<b>\1</b>',s)
     return s
-h=f'<h2 style="margin-top:16px;font-size:26px">{inl(title)}</h2><p style="color:var(--ink-dim)">{inl(sub)}</p><p class="status" style="margin:0 0 8px">Robert Dickinson · SWMM5 RASPIPE 1.4, engine 1.3 · November 2026</p>'
+h=f'<h2 style="margin-top:16px;font-size:26px">{inl(title)}</h2><p style="color:var(--ink-dim)">{inl(sub)}</p><p class="status" style="margin:0 0 8px">Robert Dickinson · SWMM5 RASPIPE 1.4.1, engine 1.3.1 · November 2026, revised December 2026</p>'
 secs=[b['x'] for b in blocks if b['t']=='h2']; slug=lambda s:'d-'+re.sub(r'[^a-z0-9]+','-',s.lower()).strip('-')
 h+='<nav class="toc" aria-label="Contents">'+''.join(f'<a href="#{slug(s)}">{inl(s)}</a>' for s in secs)+'</nav>'
 op=False
@@ -165,16 +165,16 @@ for k,s in figs.items():
     open(f'{D}/fig/{k}.svg','w').write(x)
     subprocess.run(['rsvg-convert','-z','2','-b','#ffffff','-o',f'{D}/fig/{k}.png',f'{D}/fig/{k}.svg'],check=True)
     sizes[k]=(w,he)
-json.dump(dict(title=title,sub=sub,byline='Robert Dickinson · SWMM5 RASPIPE 1.4, engine 1.3 · November 2026',blocks=blocks,sizes=sizes,d=D),open(D+'/essay.json','w'))
+json.dump(dict(title=title,sub=sub,byline='Robert Dickinson · SWMM5 RASPIPE 1.4.1, engine 1.3.1 · November 2026, revised December 2026',blocks=blocks,sizes=sizes,d=D),open(D+'/essay.json','w'))
 subprocess.run(['node',A+'/mkdocx.js',D+'/essay.json',D+'/SWMM5-RASPIPE.docx'],check=True,env=dict(os.environ,NODE_PATH='/opt/npm-tools/node_modules'))
 
 # --- technical summary, same numbers as the page
 import mkmd
-MD=mkmd.make(data,val,CX,S1,S2,'2026-11-19'); assert '</script' not in MD
-open(D+'/SWMM5-RASPIPE.md','w').write(MD); open(D+'/SWMM5-RASPIPE-v1.4.0.md','w').write(MD)
+MD=mkmd.make(data,val,CX,S1,S2,'2026-12-15'); assert '</script' not in MD
+open(D+'/SWMM5-RASPIPE.md','w').write(MD); open(D+'/SWMM5-RASPIPE-v1.4.1.md','w').write(MD)
 # --- assemble
 t=open(A+'/app.src.html').read()
-wasm=base64.b64encode(open(os.environ.get('WASMFILE','/root/rp/wasm/swmm5_rp13.wasm'),'rb').read()).decode()
+wasm=base64.b64encode(open(os.environ.get('WASMFILE','/root/rp/wasm/swmm5_rp.wasm'),'rb').read()).decode()
 docx=base64.b64encode(open(D+'/SWMM5-RASPIPE.docx','rb').read()).decode()
 shim=json.dumps(open('/root/rp/wasm/shim/shim.iife.js').read())
 sub_=lambda s:s.replace('</script','<\\/script').replace('<!--','<\\!--')

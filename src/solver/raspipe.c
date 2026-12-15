@@ -2391,7 +2391,7 @@ void raspipe_close(void)
         fprintf(Frpt.file, "\n  *******************");
         fprintf(Frpt.file, "\n  RASPIPE Pipe Solver");
         fprintf(Frpt.file, "\n  *******************");
-        fprintf(Frpt.file, "\n  Version ................. 1.3 build %s", RASPIPE_BUILD);
+        fprintf(Frpt.file, "\n  Version ................. 1.3.1 build %s", RASPIPE_BUILD);
         fprintf(Frpt.file, "\n  Equations ............... %s",
             RasPipeEqn == RASPIPE_DW ? "diffusion wave" : "full shallow water");
         fprintf(Frpt.file, "\n  Theta ................... %.3f", RasPipeTheta);
