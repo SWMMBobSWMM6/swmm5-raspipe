@@ -1324,7 +1324,7 @@ static void buildNodeTable(int i)
     TCell  *c = &Cell[i];
     TTab   *t = &Tabs[Ntabs++];
     TPiece *q;
-    double  zlo, zhi, top, d, v, crown = -1.0e30, bar = 0.0;
+    double  zlo, zhi, top, d, v, tail, crown = -1.0e30, bar = 0.0;
     double *e;
     int     n = 0, cap = 64, m, k, pc;
 
@@ -1368,7 +1368,12 @@ static void buildNodeTable(int i)
         if (!c->canPond && e[m] > top) v += TFLOOD * (e[m] - top);
         t->v[m] = v;
     }
-    tabSplit(t, c->canPond ? Node[i].pondedArea : TFLOOD);
+    // --- above the last point the table keeps the slope it was built with:
+    //     the ponded area (or TFLOOD) plus, once the cell is above its crown,
+    //     the RASPIPE_PRESSURE_AREA storage added at every point above
+    tail = c->canPond ? Node[i].pondedArea : TFLOOD;
+    if (RasPipePressArea > 0.0) tail += RasPipePressArea * bar;
+    tabSplit(t, tail);
     free(e);
     c->tab = t;
     c->shift = 0.0;
